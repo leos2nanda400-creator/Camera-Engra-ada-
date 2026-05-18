@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Face Fun Studio | Câmera com Efeitos Profissionais</title>
+
+  <!-- Face API e GSAP para animações suaves -->
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      background: radial-gradient(circle at 20% 30%, #0a0f1e, #03060c);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Segoe UI', 'Poppins', system-ui, -apple-system, 'Inter', sans-serif;
+      padding: 20px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Fundo animado com partículas e ondas */
+    .animated-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .orb {
+      position: absolute;
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, rgba(0,255,200,0.15), transparent);
+      border-radius: 50%;
+      filter: blur(60px);
+      animation: floatOrb 18s infinite alternate ease-in-out;
+    }
+
+    .orb:nth-child(1) { top: 10%; left: -5%; background: radial-gradient(circle, rgba(80,180,255,0.2), transparent); animation-duration: 20s; }
+    .orb:nth-child(2) { bottom: -10%; right: 0%; width: 400px; height: 400px; background: radial-gradient(circle, rgba(255,100,200,0.15), transparent); animation-duration: 25s; animation-delay: -5s; }
+    .orb:nth-child(3) { top: 40%; right: 20%; width: 250px; height: 250px; background: radial-gradient(circle, rgba(255,210,90,0.2), transparent); animation-duration: 15s; animation-delay: -2s; }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); opacity: 0.5; }
+      100% { transform: translate(60px, 40px) scale(1.2); opacity: 0.9; }
+    }
+
+    .floating-shapes {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .shape {
+      position: absolute;
+      background: rgba(255,255,255,0.03);
+      backdrop-filter: blur(4px);
+      border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%;
+      animation: morphing 12s infinite alternate;
+    }
+
+    @keyframes morphing {
+      0% { border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%; transform: rotate(0deg); }
+      100% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; transform: rotate(10deg); }
+    }
+
+    /* Container principal */
+    .app-container {
+      position: relative;
+      z-index: 10;
+      max-width: 1100px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 25px;
+    }
+
+    h1 {
+      font-size: 2.6rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #FFFFFF, #7F7FD5, #91eae4);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 2px 15px rgba(0,0,0,0.3);
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    h1 span { font-size: 2rem; }
+
+    .camera-card {
+      background: rgba(20, 25, 40, 0.55);
+      backdrop-filter: blur(12px);
+      border-radius: 48px;
+      padding: 12px;
+      box-shadow: 0 25px 45px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.08);
+      transition: all 0.3s ease;
+    }
+
+    .camera-box {
+      position: relative;
+      width: 800px;
+      max-width: 100%;
+      border-radius: 36px;
+      overflow: hidden;
+      box-shadow: 0 20px 35px -8px black;
+      background: #000;
+    }
+
+    video, canvas {
+      width: 100%;
+      display: block;
+      border-radius: 28px;
+    }
+
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    /* grade de botões moderna */
+    .effects-panel {
+      background: rgba(10, 14, 23, 0.7);
+      backdrop-filter: blur(16px);
+      border-radius: 60px;
+      padding: 12px 20px;
+      width: 100%;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: thin;
+      border: 1px solid rgba(255,255,255,0.15);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    }
+
+    .effects-grid {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .effect-btn {
+      background: rgba(25, 32, 45, 0.9);
+      border: none;
+      padding: 12px 24px;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: 1rem;
+      color: #eef5ff;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+      backdrop-filter: blur(4px);
+      letter-spacing: 0.3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    }
+
+    .effect-btn i { font-style: normal; font-size: 1.2rem; }
+
+    .effect-btn:hover {
+      transform: translateY(-3px);
+      background: #2a3a55;
+      box-shadow: 0 8px 18px rgba(0,160,255,0.2);
+    }
+
+    .active-effect {
+      background: linear-gradient(135deg, #3b82f6, #a855f7);
+      color: white;
+      box-shadow: 0 4px 15px rgba(59,130,246,0.5);
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+
+    .status-area {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(8px);
+      padding: 10px 20px;
+      border-radius: 80px;
+    }
+
+    .status {
+      font-size: 0.85rem;
+      color: #cbd5e6;
+      background: rgba(0,0,0,0.5);
+      padding: 5px 14px;
+      border-radius: 50px;
+      font-weight: 500;
+    }
+
+    .fps-indicator {
+      font-family: monospace;
+      font-weight: bold;
+      color: #6ee7b7;
+    }
+
+    @media (max-width: 700px) {
+      .effect-btn { padding: 8px 16px; font-size: 0.8rem; }
+      h1 { font-size: 1.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="animated-bg">
+  <div class="orb"></div>
+  <div class="orb"></div>
+  <div class="orb"></div>
+  <div class="floating-shapes" id="shapesContainer"></div>
+</div>
+
+<div class="app-container">
+  <h1>
+    <span>✨</span> Face Fun Studio <span>🎭</span>
+  </h1>
+
+  <div class="camera-card">
+    <div class="camera-box">
+      <video id="video" autoplay muted playsinline></video>
+      <canvas id="canvas"></canvas>
+    </div>
+  </div>
+
+  <div class="effects-panel">
+    <div class="effects-grid" id="effectsGrid">
+      <button class="effect-btn active-effect" data-effect="none">🎬 Natural</button>
+      <button class="effect-btn" data-effect="bigEyes">👁️ Olhos Gigantes</button>
+      <button class="effect-btn" data-effect="bigMouth">👄 Boca Extrema</button>
+      <button class="effect-btn" data-effect="blur">🌀 Desfoque Dream</button>
+      <button class="effect-btn" data-effect="invert">🎞️ Negativo</button>
+      <button class="effect-btn" data-effect="twist">🌀 Twist Psicodélico</button>
+      <button class="effect-btn" data-effect="crazy">🌈 Modo Caos</button>
+      <button class="effect-btn" data-effect="glitch">📺 Glitch Cyber</button>
+      <button class="effect-btn" data-effect="pixelate">🟩 Pixel Art</button>
+      <button class="effect-btn" data-effect="mirrorSplit">🔮 Espelho Fractal</button>
+      <button class="effect-btn" data-effect="fireFilter">🔥 Aura Flamejante</button>
+    </div>
+  </div>
+
+  <div class="status-area">
+    <div class="status" id="statusMsg">📷 Inicializando câmera...</div>
+    <div class="status fps-indicator" id="fpsCounter">⚡ 0 fps</div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // Elementos
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const statusDiv = document.getElementById("statusMsg");
+    const fpsElem = document.getElementById("fpsCounter");
+    
+    let currentEffect = "none";
+    let animationId = null;
+    let lastTimestamp = 0;
+    let frameCount = 0;
+    let fps = 0;
+    
+    // Criar shapes flutuantes dinâmicos no fundo
+    function createBackgroundShapes() {
+      const container = document.getElementById("shapesContainer");
+      for(let i=0; i<18; i++) {
+        const shape = document.createElement("div");
+        shape.classList.add("shape");
+        const size = 40 + Math.random() * 180;
+        shape.style.width = size + "px";
+        shape.style.height = size + "px";
+        shape.style.left = Math.random() * 100 + "%";
+        shape.style.top = Math.random() * 100 + "%";
+        shape.style.animationDelay = Math.random() * 10 + "s";
+        shape.style.animationDuration = 8 + Math.random() * 15 + "s";
+        shape.style.opacity = 0.2 + Math.random() * 0.3;
+        shape.style.background = `rgba(${100 + Math.random() * 155}, ${80 + Math.random() * 120}, 200, 0.08)`;
+        container.appendChild(shape);
+      }
+    }
+    createBackgroundShapes();
+    
+    // Helper para animar fundo com GSAP (movimento suave nas formas)
+    gsap.to(".orb", {
+      duration: 25,
+      x: "random(-30, 30)",
+      y: "random(-20, 20)",
+      repeat: -1,
+      yoyo: true,
+      ease: "sine.inOut"
+    });
+    
+    // Face detection opcional (melhorias visuais, mas mantemos leve e fluido)
+    // Inicializar câmera
+    async function startCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" }, audio: false });
+        video.srcObject = stream;
+        
+        video.onloadedmetadata = () => {
+          video.play();
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          statusDiv.innerHTML = "✅ Câmera ativa • Efeitos prontos";
+          startRenderLoop();
+        };
+        
+        video.onerror = () => {
+          statusDiv.innerHTML = "❌ Erro no feed de vídeo";
+        };
+      } catch(err) {
+        statusDiv.innerHTML = "⚠️ Permissão negada ou sem câmera";
+        console.error(err);
+      }
+    }
+    
+    // Listener efeitos
+    const btns = document.querySelectorAll(".effect-btn");
+    btns.forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        const effectName = btn.getAttribute("data-effect");
+        if(effectName) {
+          currentEffect = effectName;
+          btns.forEach(b => b.classList.remove("active-effect"));
+          btn.classList.add("active-effect");
+          
+          // micro animação no botão
+          gsap.to(btn, { scale: 0.95, duration: 0.1, yoyo: true, repeat: 1 });
+          
+          statusDiv.innerHTML = `✨ Efeito: ${btn.innerText.trim()}`;
+          setTimeout(() => {
+            if(statusDiv.innerHTML.includes("Efeito")) statusDiv.innerHTML = "✅ Câmera ativa • Efeitos prontos";
+          }, 1200);
+        }
+      });
+    });
+    
+    // ----- EFEITOS CRIATIVOS PROFISSIONAIS -----
+    
+    function applyNone() {
+      ctx.filter = "none";
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    }
+    
+    function applyBlur() {
+      ctx.filter = "blur(10px)";
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      ctx.filter = "none";
+    }
+    
+    function applyInvert() {
+      ctx.filter = "invert(1) brightness(1.1)";
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      ctx.filter = "none";
+    }
+    
+    function applyBigEyes() {
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const enlargeFactor = 2.0;
+      const eyeWidth = canvas.width * 0.22;
+      const eyeHeight = canvas.height * 0.18;
+      // olho esquerdo (região média)
+      const leftEyeX = canvas.width * 0.32;
+      const leftEyeY = canvas.height * 0.38;
+      const rightEyeX = canvas.width * 0.62;
+      const rightEyeY = canvas.height * 0.38;
+      
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(leftEyeX + eyeWidth/2, leftEyeY + eyeHeight/2, eyeWidth/1.6, eyeHeight/1.6, 0, 0, 2*Math.PI);
+      ctx.clip();
+      ctx.drawImage(video, leftEyeX - eyeWidth*0.4, leftEyeY - eyeHeight*0.4, eyeWidth*1.8, eyeHeight*1.8, leftEyeX - eyeWidth*0.2, leftEyeY - eyeHeight*0.2, eyeWidth*1.5, eyeHeight*1.5);
+      ctx.restore();
+      
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(rightEyeX + eyeWidth/2, rightEyeY + eyeHeight/2, eyeWidth/1.6, eyeHeight/1.6, 0, 0, 2*Math.PI);
+      ctx.clip();
+      ctx.drawImage(video, rightEyeX - eyeWidth*0.4, rightEyeY - eyeHeight*0.4, eyeWidth*1.8, eyeHeight*1.8, rightEyeX - eyeWidth*0.2, rightEyeY - eyeHeight*0.2, eyeWidth*1.5, eyeHeight*1.5);
+      ctx.restore();
+    }
+    
+    function applyBigMouth() {
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const mouthW = canvas.width * 0.55;
+      const mouthH = canvas.height * 0.25;
+      const mouthX = (canvas.width - mouthW) / 2;
+      const mouthY = canvas.height * 0.58;
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(mouthX + mouthW/2, mouthY + mouthH/2, mouthW/2, mouthH/1.8, 0, 0, 2*Math.PI);
+      ctx.clip();
+      ctx.drawImage(video, canvas.width*0.28, canvas.height*0.55, canvas.width*0.44, canvas.height*0.22, mouthX, mouthY, mouthW, mouthH);
+      ctx.restore();
+    }
+    
+    function applyTwist() {
+      ctx.save();
+      ctx.translate(canvas.width/2, canvas.height/2);
+      const angle = Math.sin(Date.now() * 0.0025) * 0.18;
+      ctx.rotate(angle);
+      ctx.drawImage(video, -canvas.width/2, -canvas.height/2, canvas.width, canvas.height);
+      ctx.restore();
+    }
+    
+    function applyCrazy() {
+      ctx.save();
+      const hueShift = (Date.now() / 15) % 360;
+      ctx.filter = `hue-rotate(${hueShift}deg) contrast(1.5) saturate(2) brightness(1.2)`;
+      const shakeX = Math.sin(Date.now() * 0.025) * 12;
+      const shakeY = Math.cos(Date.now() * 0.019) * 8;
+      ctx.drawImage(video, shakeX, shakeY, canvas.width, canvas.height);
+      ctx.restore();
+    }
+    
+    function applyGlitch() {
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const step = 8;
+      for(let i = 0; i < canvas.height; i += step) {
+        if(Math.random() > 0.7) {
+          const offsetX = (Math.random() - 0.5) * 20;
+          ctx.drawImage(canvas, 0, i, canvas.width, step, offsetX, i, canvas.width, step);
+        }
+      }
+      ctx.fillStyle = `rgba(0, 255, 255, ${Math.random() * 0.2})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    
+    function applyPixelate() {
+      const pixelSize = 12;
+      const w = canvas.width;
+      const h = canvas.height;
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = w;
+      tempCanvas.height = h;
+      const tempCtx = tempCanvas.getContext("2d");
+      tempCtx.drawImage(video, 0, 0, w, h);
+      const imageData = tempCtx.getImageData(0, 0, w, h);
+      const data = imageData.data;
+      for(let y = 0; y < h; y += pixelSize) {
+        for(let x = 0; x < w; x += pixelSize) {
+          const i = (y * w + x) * 4;
+          if(data[i+3] > 0) {
+            const r = data[i];
+            const g = data[i+1];
+            const b = data[i+2];
+            ctx.fillStyle = `rgb(${r},${g},${b})`;
+            ctx.fillRect(x, y, pixelSize, pixelSize);
+          }
+        }
+      }
+    }
+    
+    function applyMirrorSplit() {
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const mid = canvas.width / 2;
+      // efeito espelho distorcido
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(canvas, mid, 0, mid, canvas.height, 0, 0, mid, canvas.height);
+      ctx.drawImage(canvas, 0, 0, mid, canvas.height, mid, 0, mid, canvas.height);
+      for(let i=0;i<10;i++) {
+        ctx.globalAlpha = 0.12;
+        ctx.drawImage(canvas, Math.sin(Date.now()*0.003+i)*4, i*8, canvas.width, canvas.height);
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+    
+    function applyFireFilter() {
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = imgData.data;
+      const time = Date.now() / 100;
+      for(let i = 0; i < data.length; i += 4) {
+        let r = data[i];
+        let g = data[i+1];
+        let b = data[i+2];
+        let intensity = (r + g + b) / 3;
+        let flicker = 0.6 + 0.5 * Math.sin(time + i * 0.002);
+        data[i] = Math.min(255, intensity * 1.4 + 50 + Math.sin(time + i)*30);
+        data[i+1] = Math.min(255, intensity * 0.8 + 20);
+        data[i+2] = Math.min(255, intensity * 0.3);
+        data[i] = Math.min(255, data[i] * flicker);
+        data[i+1] *= (0.7 + flicker*0.3);
+      }
+      ctx.putImageData(imgData, 0, 0);
+      // adicionar grão brilhante
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = `rgba(255, 80, 30, 0.1)`;
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.globalCompositeOperation = "source-over";
+    }
+    
+    // função principal de render
+    function renderFrame() {
+      if(!video.videoWidth || !video.videoHeight) {
+        requestAnimationFrame(renderFrame);
+        return;
+      }
+      
+      // Atualizar dimensões se necessário
+      if(canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+      }
+      
+      // aplicar efeitos
+      switch(currentEffect) {
+        case "none": applyNone(); break;
+        case "blur": applyBlur(); break;
+        case "invert": applyInvert(); break;
+        case "bigEyes": applyBigEyes(); break;
+        case "bigMouth": applyBigMouth(); break;
+        case "twist": applyTwist(); break;
+        case "crazy": applyCrazy(); break;
+        case "glitch": applyGlitch(); break;
+        case "pixelate": applyPixelate(); break;
+        case "mirrorSplit": applyMirrorSplit(); break;
+        case "fireFilter": applyFireFilter(); break;
+        default: applyNone();
+      }
+    }
+    
+    // loop com FPS counter
+    let lastRenderTime = 0;
+    let frameTimes = [];
+    function startRenderLoop() {
+      function loop(now) {
+        renderFrame();
+        // contagem de fps
+        frameCount++;
+        if(now - lastTimestamp >= 1000) {
+          fps = frameCount;
+          fpsElem.innerText = `🎥 ${fps} fps`;
+          frameCount = 0;
+          lastTimestamp = now;
+        }
+        animationId = requestAnimationFrame(loop);
+      }
+      animationId = requestAnimationFrame(loop);
+    }
+    
+    // iniciar aplicação
+    startCamera();
+    
+    // Adicionar tooltip sutil nos botões
+    const allBtns = document.querySelectorAll('.effect-btn');
+    allBtns.forEach(btn => {
+      btn.addEventListener('mouseenter', (e) => {
+        gsap.to(btn, { scale: 1.05, duration: 0.2, ease: "back.out(0.5)" });
+      });
+      btn.addEventListener('mouseleave', () => {
+        gsap.to(btn, { scale: 1, duration: 0.2 });
+      });
+    });
+    
+    // animação sutil no card da câmera
+    gsap.to(".camera-card", {
+      y: 0,
+      duration: 1,
+      opacity: 1,
+      ease: "power2.out",
+      from: { y: 30, opacity: 0 }
+    });
+  })();
+</script>
+</body>
+</html>
